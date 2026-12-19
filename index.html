@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>47 Badminton</title>
+<meta name="theme-color" content="#0d2d6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="47 Badminton">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#f3f1e8;--card:#fff;--ink:#14231c;--mute:#68766e;--line:#dcd8c8;--g:#0d2d6b;--g2:#e3eaf7;--hd:#0d2d6b;--court:#1b7a4b;--red:#d6453d;--red2:#fbe6e3;--cream:#f6f1e1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1612;--card:#17231d;--ink:#eef2ec;--mute:#8da095;--line:#2a3a32;--g:#5b86e8;--g2:#16264a;--red:#ff7a70;--red2:#3a1f1c;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
+header{border-bottom:3px solid #d4a017;position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+header b{font-size:18px;flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#9aa}.dot.ok{background:#7CFFB2}.dot.sync{background:#ffd666}.dot.off{background:#ff7a70}
+main{padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 86px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:600 12px inherit;padding:6px 2px;border-radius:10px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--g);background:var(--g2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.btn.p{background:var(--g);border-color:var(--g);color:#fff}.btn.d{color:var(--red)}
+input,select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;min-width:0}
+input.w{width:100%}
+.mute{color:var(--mute);font-size:13px}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;background:var(--g2);color:var(--g)}
+.chip.f{background:#fbe3ef;color:#b0245f}.chip.r{background:var(--red2);color:var(--red)}
+.sets{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.sets button{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;color:var(--mute)}
+.sets button.on{background:var(--g);border-color:var(--g);color:#fff}
+.big{font-size:26px;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.court{padding:0;overflow:hidden}
+.court .hd{background:var(--g2);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.court .hd b{flex:1}
+.tm{font:700 18px ui-monospace,monospace}
+.half{background:var(--court);padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative}
+.half::after{content:"VS";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--cream);color:var(--court);font-weight:800;font-size:12px;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.slot{min-height:50px;border-radius:10px;border:2px dashed rgba(246,241,225,.6);background:transparent;color:var(--cream);font-weight:700}
+.slot.f{background:var(--cream);color:var(--court);border:2px solid var(--cream)}
+.ft{padding:10px;display:flex;gap:8px}
+.qr{width:100%;max-width:300px;display:block;margin:6px auto;background:#fff;border-radius:8px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:none;align-items:flex-end}
+#sheet>div{background:var(--card);width:100%;max-height:80%;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#login{position:fixed;inset:0;background:var(--hd);z-index:30;display:grid;place-items:center;padding:20px}
+#login .card{width:100%;max-width:380px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:40;display:none}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}
+.tr{display:grid;grid-template-columns:1.7fr 1fr 1.1fr 1fr;gap:4px;font-size:13px;padding:5px 6px;border-radius:6px}
+.tr.h{color:var(--mute);font-weight:700}.tr.best{background:var(--g2);font-weight:800}.tr.alt{background:#fbf3c9;color:#5a4a00}
+.al{border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;margin:8px 0}.al.bad{background:var(--red2);color:var(--red)}.al.ok{background:var(--g2);color:var(--g)}
+.qc{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px;margin:3px}
+.sub{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><img src="icons/logo.png" alt="" style="width:36px;height:36px;border-radius:50%;background:#fff"><b>47 Badminton</b><span id="who" style="font-size:12px;opacity:.9"></span><button class="btn" style="padding:4px 8px" data-a="lock">🔒</button><i class="dot" id="dot"></i></header>
+<main id="main"></main>
+<nav id="nav">
+<button data-t="sets"><span>📋</span>Bảng set</button>
+<button data-t="courts"><span>🏸</span>Xếp sân</button>
+<button data-t="bill"><span>💸</span>Bill &amp; QR</button>
+<button data-t="cfg"><span>⚙️</span>Cài đặt</button>
+</nav>
+<div id="sheet"><div id="sheetBody"></div></div>
+<div id="login"><div class="card">
+<img src="icons/logo.png" alt="" style="width:88px;height:88px;display:block;margin:0 auto 8px"><h2 style="margin:0 0 4px;text-align:center">47 Badminton Host</h2><div class="mute">Đăng nhập để đồng bộ với Google Sheet</div>
+<label>Link Apps Script (/exec)</label><input class="w" id="lUrl" placeholder="https://script.google.com/macros/s/.../exec">
+<label>Mật khẩu Host</label><input class="w" id="lPw" type="password" inputmode="numeric" autocomplete="current-password">
+<div id="lErr" style="color:var(--red);min-height:22px;margin-top:6px"></div>
+<button class="btn p" style="width:100%" id="lGo">Mở khóa</button>
+</div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), LS=localStorage, RANKS0=['K','TB+','TB','TBY, TB-','TBY-, Y++','Y+','Y'];let RANKS=RANKS0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>(+n||0).toLocaleString('vi-VN')+'đ';
+const MALE='Hải,Nguyên,Toán,Việt,A Long,Đạt Linh,Sơn,Chung,Đình,Lâm,Q Việt,Tài,Chí,Kỳ,Bảo,Thắng Q7,Thắng,Phát,Phúc Q7'.split(',');
+const FEMALE='Bắp,Bình,Linh,Thư,Tiên,Vy,K.Linh,Ngân,Dung'.split(',');
+let calcOpen=false,fixedOpen=false,qSort='sets',off=false,S=null,tab='sets',dirty=false,rev=0,baseVer=0,tm,q='',sortBy='rank',addG='M',saving=false;
+const DEF=()=>({ver:'',cfg:{mode:'split',male:60000,female:50000,courtPrice:240000,shType:'',shTypes:[],shQty:0,cntM:'',cntF:'',onlyPlayed:false,maleExtra:10000,round:1000,other:0,target:0,numSets:9,courts:2,session:'',date:'',bank:'VCB',bankName:'',acc:'',owner:''},players:[],courts:[],debts:[],history:[],matches:[],roster:[],banks:[],ranks:[]});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+/* ---------- đồng bộ ---------- */
+async function api(b){const r=await fetch(LS.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pw:LS.pw,...b})});return r.json()}
+function dot(c){$('#dot').className='dot '+c;if(c==='ok')$('#who').textContent='Đồng bộ '+new Date().toLocaleTimeString('vi-VN')}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2400)}
+function touch(){dirty=true;rev++;LS.state=JSON.stringify(S);clearTimeout(tm);tm=setTimeout(push,700);render()}
+async function push(){
+  if(!dirty||!LS.url||saving)return;saving=true;dot('sync');const snap=rev;
+  try{
+    const r=await api({action:'save',state:S,baseVer});
+    if(r.ok){off=false;if(rev===snap){adopt(r.state);dirty=false}else baseVer=r.state.ver;dot('ok')}
+    else if(r.conflict){adopt(r.state);dirty=false;toast('Đã tải bản mới từ Sheet/thiết bị khác')}
+    else if(r.error==='auth')lock();
+    else{toast(r.error||'Lỗi lưu');dirty=false;saving=false;pull();return}
+  }catch(e){dot('off');off=true}
+  saving=false;if(dirty)setTimeout(push,off?5000:300);
+}
+function adopt(s){S=norm(s);baseVer=S.ver;if(S.ranks&&S.ranks.length)RANKS=S.ranks;LS.state=JSON.stringify(S);render()}
+function norm(s){const d=DEF(),dc=d.cfg;s=Object.assign(d,s||{});s.cfg=Object.assign(dc,s.cfg||{});
+  while(s.courts.length<s.cfg.courts)s.courts.push({slots:[null,null,null,null],run:false,at:0,el:0});s.courts.length=s.cfg.courts;
+  s.players.forEach(p=>{p.sets=p.sets||[];while(p.sets.length<s.cfg.numSets)p.sets.push(false);p.sets.length=s.cfg.numSets});return s}
+async function pull(){
+  try{const r=await api({action:'load'});
+    if(r.error==='auth'){lock('Sai mật khẩu!');return false}
+    if(!r.ok){toast(r.error||'Lỗi tải');throw 0}
+    dot('ok');adopt(r.state);return true}catch(e){dot('off');return false}
+}
+setInterval(async()=>{if(!LS.pw||dirty||saving||document.hidden)return;
+  try{const r=await api({action:'ping'});if(r.ok&&r.ver!==baseVer)pull()}catch(e){dot('off')}},8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LS.pw&&!dirty)pull()});
+
+/* ---------- đăng nhập ---------- */
+function lock(msg){delete LS.pw;$('#login').style.display='grid';$('#lErr').textContent=msg||'';$('#lUrl').value=LS.url||''}
+$('#lGo').onclick=async()=>{
+  LS.url=$('#lUrl').value.trim();LS.pw=$('#lPw').value;$('#lErr').textContent='Đang kết nối...';
+  if(await pull())$('#login').style.display='none';else if(!$('#lErr').textContent.startsWith('Sai'))$('#lErr').textContent='Không kết nối được. Kiểm tra link và mạng.'};
+(async()=>{
+  if(LS.state)S=norm(JSON.parse(LS.state)),baseVer=S.ver;
+  if(LS.url&&LS.pw){$('#login').style.display='none';render();await pull()}else lock()})();
+
+/* ---------- tính tiền ---------- */
+const nset=p=>p.sets.filter(Boolean).length;
+const TUBE=()=>{const c=S.cfg;return((c.shTypes.find(t=>t.id===c.shType)||c.shTypes[0])||{tube:0}).tube};
+function costs(){const c=S.cfg,court=c.courts*c.courtPrice,sh=Math.round(c.shQty*TUBE()/12);return{court,sh,total:court+sh+(+c.other||0)}}
+function counts(){const c=S.cfg,L=S.players.filter(p=>!c.onlyPlayed||nset(p)>0),aM=L.filter(p=>p.g!=='F').length,aF=L.length-aM;return{aM,aF,M:c.cntM===''?aM:+c.cntM,F:c.cntF===''?aF:+c.cntF}}
+function unit(){const c=S.cfg;if(c.mode==='fixed')return{M:c.male,F:c.female};const n=counts();if(n.M+n.F===0)return{M:0,F:0};
+  const m=(costs().total+(+c.target||0)+c.maleExtra*n.F)/(n.M+n.F),r=c.round||1;return{M:Math.ceil(m/r)*r,F:Math.max(0,Math.ceil((m-c.maleExtra)/r)*r)}}
+const cost=p=>{const u=unit();return(S.cfg.onlyPlayed&&!nset(p)?0:(p.g==='F'?u.F:u.M))+(+p.extra||0)};
+function sugg(){const c=S.cfg,t=costs().total,r=[];for(let F=0;F<=12;F+=2){let M=Math.max(0,Math.ceil((t-F*c.female)/c.male));if(M%2)M++;r.push({M,F,n:M+F,rev:M*c.male+F*c.female})}return r}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const TIMES=['19:00','20:00','21:00'],WD=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
+const p2=n=>String(n).padStart(2,'0');
+function dateOpts(){const o=[];for(let i=-3;i<=14;i++){const d=new Date(Date.now()+i*864e5),v=`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`;o.push([v,`${WD[d.getDay()]}, ${v}`])}
+  if(S.cfg.date&&!o.some(x=>x[0]===S.cfg.date))o.unshift([S.cfg.date,S.cfg.session||S.cfg.date]);return o}
+function recMatch(c,ci){const nm=i=>(P(c.slots[i])||{}).name,A=[nm(0),nm(2)].filter(Boolean),B=[nm(1),nm(3)].filter(Boolean);if(!A.length&&!B.length)return;
+  S.matches.unshift({id:uid(),court:ci+1,at:new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}),A,B,sec:Math.floor((c.el+(c.run?Date.now()-c.at:0))/1000)});S.matches.length=Math.min(S.matches.length,100)}
+/* ---------- giao diện ---------- */
+function render(){
+  if(!S)return;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  $('#main').innerHTML=({sets:vSets,courts:vCourts,bill:vBill,cfg:vCfg})[tab]();tick()}
+function vCalc(){
+  const c=S.cfg,k=costs(),n=counts(),u=unit(),sel=(key,arr)=>arr.map(([v,l])=>`<option value="${v}"${String(c[key])===String(v)?' selected':''}>${l}</option>`).join('');
+  const head=`<div class="row"><b class="sp">⚙️ Tính tiền buổi chơi</b><button class="btn" data-a="calc">${calcOpen?'Thu gọn ▲':'Mở ▼'}</button></div><div class="mute" style="margin-top:4px">Sân ${money(k.court)} + Cầu ${money(k.sh)} → Nam ${money(u.M)} • Nữ ${money(u.F)}</div>`;
+  if(!calcOpen)return`<div class="card">${head}</div>`;
+  const inp=(key,l,ph='')=>`<label>${l}</label><input class="w" type="number" inputmode="numeric" data-f="cfg" data-k="${key}" placeholder="${ph}" value="${esc(c[key])}">`;
+  const stp=(key,l)=>`<label>${l}</label><div class="row"><button class="btn" data-a="step" data-k="${key}" data-v="-1">−</button><input class="sp" style="text-align:center" type="number" inputmode="numeric" data-f="cfg" data-k="${key}" value="${c[key]}"><button class="btn p" data-a="step" data-k="${key}" data-v="1">+</button></div>`;
+  const tubes=c.shQty/12;let fx='';
+  if(c.mode==='fixed')if(!fixedOpen)fx=`<button class="btn" style="margin-top:10px" data-a="fx">🔒 Fixed Fee</button>`;
+  else{const R=sugg(),rec=R[2],np=S.players.length,rev=S.players.reduce((a,p)=>a+cost(p),0),lack=k.total-rev;
+    fx=`<div class="sub" style="background:#fff8dc;color:#3b3200"><div class="row"><b class="sp">💰 Fixed Fee – giá cố định</b><button class="btn" data-a="fx">🔓 Hide</button></div>
+    ${inp('male','Giá Nam (đ)')}${inp('female','Giá Nữ (đ)')}
+    <div class="al ${lack>0?'bad':'ok'}">Chi phí ${money(k.total)} • Hòa vốn từ ${rec.n} người • Hiện ${np} người: ${lack>0?'LỖ '+money(lack)+' (cần thêm '+Math.ceil(lack/c.male)+' người)':'LỜI '+money(-lack)}</div>
+    <b>🎯 Đề xuất số người (Nam &amp; Nữ chẵn, ưu tiên 4 hoặc 8 nữ)</b>
+    <div class="tr h"><span>Phương án</span><span>Tổng</span><span>Thu</span><span>Lời/lỗ</span></div>
+    ${R.map(r=>`<div class="tr ${r.F===4?'best':r.F===8?'alt':''}"><span>${r.F===4||r.F===8?'⭐ ':''}${r.M} Nam + ${r.F} Nữ</span><span>${r.n} người</span><span>${money(r.rev)}</span><span>+${money(r.rev-k.total)}</span></div>`).join('')}</div>`}
+  return`<div class="card">${head}
+  <label>Cách tính</label><select class="w" data-f="cfg" data-k="mode">${sel('mode',[['fixed','Cố định (Nam/Nữ)'],['split','Chia đều chi phí sân + cầu']])}</select>
+  <div class="sub"><div class="row"><b class="sp">👥 Người chơi</b><button class="btn" data-a="auto">↺ Tự đếm</button></div>${inp('cntM','Số Nam','Tự đếm')}${inp('cntF','Số Nữ','Tự đếm')}
+  <div class="mute">Tổng ${n.aM+n.aF} (${n.aM} Nam + ${n.aF} Nữ) • ${c.cntM===''&&c.cntF===''?'tự đếm':'nhập tay'}</div></div>
+  <div class="sub"><b>🏟 Tiền sân</b>${stp('courts','Số sân')}${inp('courtPrice','Giá 1 sân / buổi (đ)')}<div class="mute">Tiền sân: ${c.courts} × ${money(c.courtPrice)} = ${money(k.court)}</div></div>
+  <div class="sub"><b>🏸 Tiền cầu</b><label>Loại cầu (ống 12 trái)</label><select class="w" data-f="cfg" data-k="shType">${c.shTypes.map(t=>`<option value="${t.id}"${t.id===c.shType?' selected':''}>${esc(t.name)} — ${money(t.tube)}/ống</option>`).join('')}</select>
+  ${stp('shQty','Số trái đã dùng')}${inp('other','Chi phí khác: nước, đá (đ)')}<div class="mute">Thành tiền cầu: ${money(k.sh)} = ${Number.isInteger(tubes)?tubes+' ống tròn':tubes.toFixed(1)+' ống'}</div></div>
+  <div class="sub"><b>⚖️ Chia tiền</b>${inp('maleExtra','Nam hơn Nữ (đ) – chế độ chia đều')}${inp('target','Lời mong muốn (đ)')}<label>Làm tròn tiền</label><select class="w" data-f="cfg" data-k="round">${sel('round',[[0,'Không làm tròn'],[1000,'Lên 1.000đ'],[5000,'Lên 5.000đ']])}</select>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" data-f="cfg" data-k="onlyPlayed" ${c.onlyPlayed?'checked':''}> Chỉ tính tiền người đã đánh ≥ 1 set</label></div>${fx}</div>`}
+function vSets(){
+  const N=S.cfg.numSets;let L=S.players.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));
+  L.sort((a,b)=>sortBy==='sets'?nset(a)-nset(b):sortBy==='unpaid'?(a.paid-b.paid):sortBy==='time'?a.time.localeCompare(b.time):RANKS.indexOf(a.rank)-RANKS.indexOf(b.rank));
+  const nF=S.players.filter(p=>p.g==='F').length,ts=S.players.reduce((a,p)=>a+nset(p),0),opt=(arr,v)=>arr.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('');
+  return`<div class="card"><div class="row"><b>📅 Buổi chơi</b><select class="sp" data-f="date">${dateOpts().map(([v,l])=>`<option value="${v}"${v===S.cfg.date?' selected':''}>${l}</option>`).join('')}</select></div></div>
+  <div class="grid2"><div class="card"><div class="mute">Người chơi</div><div class="big">${S.players.length}</div><div class="mute">${S.players.length-nF} Nam • ${nF} Nữ</div></div>
+  <div class="card"><div class="mute">Tổng lượt set</div><div class="big">${ts}</div><div class="mute">≈ ${Math.round(ts/4)} trận</div></div></div>
+  ${vCalc()}
+  <div class="card"><div class="row"><input id="addN" placeholder="Tên người chơi" style="flex:1">
+  <button class="btn ${addG==='M'?'p':''}" data-a="g" data-v="M">Nam</button><button class="btn ${addG==='F'?'p':''}" data-a="g" data-v="F">Nữ</button>
+  <button class="btn p" data-a="add">Thêm</button><button class="btn" data-a="roster">Từ DS</button></div>
+  <div class="row" style="margin-top:8px"><input id="srch" placeholder="Tìm tên..." value="${esc(q)}" style="flex:1">
+  <select id="sort"><option value="rank"${sortBy==='rank'?' selected':''}>Theo rank</option><option value="sets"${sortBy==='sets'?' selected':''}>Ít set trước</option><option value="time"${sortBy==='time'?' selected':''}>Theo giờ</option><option value="unpaid"${sortBy==='unpaid'?' selected':''}>Chưa đóng</option></select></div>
+  <div class="row" style="margin-top:8px"><button class="btn" data-a="nset" data-v="1">+ Set</button><button class="btn d" data-a="nset" data-v="-1">− Set</button><span class="mute">${N} set/buổi</span></div></div>
+  ${S.players.length?'':`<div class="card"><div class="mute">Chưa có người chơi.</div><button class="btn p" data-a="roster" style="margin-top:8px">Thêm từ danh sách người chơi</button></div>`}
+  ${L.map(p=>`<div class="card"><div class="row"><b>${esc(p.name)}</b><span class="chip ${p.g==='F'?'f':''}" data-a="gt" data-i="${p.id}">${p.g==='F'?'Nữ':'Nam'}</span>
+  <span class="chip ${p.paid?'':'r'}">${nset(p)}/${N}</span><span class="sp"></span>
+  <select data-f="time" data-i="${p.id}">${opt(TIMES,p.time)}</select>
+  <select data-f="rank" data-i="${p.id}">${RANKS.map(r=>`<option${r===p.rank?' selected':''}>${r}</option>`).join('')}</select>
+  <button class="btn d" data-a="del" data-i="${p.id}">✕</button></div>
+  <div class="sets">${p.sets.map((v,k)=>`<button class="${v?'on':''}" data-a="set" data-i="${p.id}" data-k="${k}">${k+1}</button>`).join('')}</div></div>`).join('')}`}
+const onCourt=()=>S.courts.flatMap(c=>c.slots).filter(Boolean);
+const qs=(a,b)=>qSort==='rank'?RANKS.indexOf(a.rank)-RANKS.indexOf(b.rank):qSort==='time'?a.time.localeCompare(b.time):nset(a)-nset(b);
+function vCourts(){
+  const qq=S.players.filter(p=>!onCourt().includes(p.id)&&p.time<=S.cfg.courtTime).sort(qs);
+  return`<div class="card"><div class="row"><b class="sp">🏟 Điều phối sân trực tiếp</b><select data-f="cfg" data-k="courtTime">${TIMES.map(o=>`<option${o===S.cfg.courtTime?' selected':''}>${o}</option>`).join('')}</select><button class="btn p" data-a="addc">+ Thêm sân</button></div><div class="mute" style="margin-top:4px">Hàng chờ hiện người có giờ chơi từ mốc này trở về trước.</div></div>`+
+  S.courts.map((c,ci)=>`<div class="card court"><div class="hd"><b>Sân ${ci+1}</b><span class="tm" data-t="${ci}">00:00</span>
+  <button class="btn" data-a="run" data-c="${ci}">${c.run?'⏸':'▶'}</button><button class="btn" data-a="rmc" data-c="${ci}">✕</button></div>
+  <div class="half">${c.slots.map((id,si)=>{const p=S.players.find(x=>x.id===id);
+  return`<button class="slot ${p?'f':''}" data-a="${p?'rm':'pick'}" data-c="${ci}" data-s="${si}">${p?esc(p.name):'+ Chọn'}</button>`}).join('')}</div>
+  <div class="ft"><button class="btn" data-a="sug" data-c="${ci}">✨ Gợi ý</button><button class="btn" data-a="clr" data-c="${ci}">Xóa</button>
+  <button class="btn p sp" data-a="done" data-c="${ci}">Xong (+1 set)</button></div></div>`).join('')+
+  `<div class="card"><div class="row"><b class="sp">⏳ Hàng chờ vào sân (${qq.length})</b>${[['sets','Ít set'],['rank','Rank'],['time','Giờ']].map(([k,l])=>`<button class="btn ${qSort===k?'p':''}" data-a="qs" data-v="${k}">${l}</button>`).join('')}</div>
+  <div style="margin-top:6px">${qq.map(p=>`<button class="qc" data-a="q" data-i="${p.id}"><span class="chip ${p.g==='F'?'f':''}">${esc(p.rank)}</span><b>${esc(p.name)}</b><span class="mute">${nset(p)}/${S.cfg.numSets}</span><span class="mute">${p.time}</span></button>`).join('')||'<span class="mute">Không còn ai trong hàng chờ</span>'}</div></div>`+
+  `<div class="card"><div class="row"><b class="sp">📜 Lịch sử trận đấu</b><span class="mute">${S.matches.length} trận</span></div>${S.matches.length?S.matches.slice(0,30).map(m=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:14px"><b>Sân ${m.court}</b> <span class="mute">${m.at} • ${fmt(m.sec)}</span><br>${esc(m.A.join(' + '))} <span class="mute">vs</span> ${esc(m.B.join(' + '))}</div>`).join(''):'<div class="mute" style="margin-top:6px">Chưa có trận nào. Bấm Xong (+1 set) trên sân để tự ghi.</div>'}</div>`}
+function tick(){document.querySelectorAll('.tm').forEach(e=>{const c=S.courts[+e.dataset.t];if(!c)return;
+  const s=Math.floor((c.el+(c.run?Date.now()-c.at:0))/1000);e.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')})}
+setInterval(tick,1000);
+function qrUrl(amt,note){const c=S.cfg;return`https://img.vietqr.io/image/${encodeURIComponent(c.bank)}-${encodeURIComponent(c.acc)}-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(note)}&accountName=${encodeURIComponent(c.owner)}`}
+function vBill(){
+  const P=S.players,tot=P.reduce((a,p)=>a+cost(p),0),got=P.filter(p=>p.paid).reduce((a,p)=>a+cost(p),0),u=unit(),D=S.debts.filter(d=>!d.paid);
+  return`<div class="grid2"><div class="card"><div class="mute">Tổng cần thu</div><div class="big">${money(tot)}</div><div class="mute">Nam ${money(u.M)} • Nữ ${money(u.F)}</div></div>
+  <div class="card"><div class="mute">Đã thanh toán</div><div class="big" style="color:var(--g)">${P.filter(p=>p.paid).length}/${P.length}</div><div class="mute">Thu ${money(got)} • Thiếu ${money(tot-got)}</div></div></div>
+  ${D.length?`<div class="card"><b style="color:var(--red)">Chưa đóng buổi trước (${D.length} người • ${money(D.reduce((a,d)=>a+d.amount,0))})</b>
+  ${D.map(d=>`<div class="row" style="margin-top:8px"><span class="sp">${esc(d.name)} <span class="mute">${esc(d.date)}</span> <b>${money(d.amount)}</b></span><button class="btn p" data-a="dpaid" data-i="${d.id}">Đã trả</button></div>`).join('')}</div>`:''}
+  <div class="card"><div class="row"><b class="sp">Danh sách thu tiền</b><button class="btn" data-a="qr2">QR Nam/Nữ</button></div>
+  ${P.map(p=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><button class="btn ${p.paid?'p':''}" data-a="paid" data-i="${p.id}" style="width:44px">${p.paid?'✓':''}</button>
+  <span class="sp">${esc(p.name)} <span class="mute">${nset(p)} set</span></span><b>${money(cost(p))}</b><button class="btn" data-a="qr" data-i="${p.id}">QR</button>
+  <button class="btn" data-a="extra" data-i="${p.id}">+</button></div>`).join('')||'<div class="mute">Chưa có người chơi</div>'}</div>
+  <div class="card"><b>Tin nhắn Zalo</b><pre id="zl">${esc(zalo())}</pre><div class="row"><button class="btn p" data-a="copy">Sao chép</button><span class="sp"></span><button class="btn d" data-a="close">Chốt buổi</button></div></div>`}
+function zalo(){const u=unit(),c=S.cfg;return`🏸 TỔNG KẾT TIỀN SÂN: ${c.session}\n——————————\n📌 Mức đóng: Nam ${money(u.M)} | Nữ ${money(u.F)}\n\n`+
+  S.players.map((p,i)=>`${String(i+1).padStart(2,'0')}. ${p.paid?'✅':'⏳'} ${p.name}: ${money(cost(p))}${p.note?' ('+p.note+')':''}`).join('\n')+`\n\n🏦 ${c.bank} ${c.acc} - ${c.owner}`}
+function vCfg(){const c=S.cfg,f=(k,l)=>`<label>${l}</label><input class="w" data-f="cfg" data-k="${k}" value="${esc(c[k])}">`;
+  return`<div class="card"><b>Tài khoản nhận tiền</b><label>Ngân hàng</label><select class="w" data-f="bank">${S.banks.map(b=>`<option${b.name===c.bankName?' selected':''}>${esc(b.name)}</option>`).join('')}</select>${f('acc','Số tài khoản')}${f('owner','Tên chủ TK')}</div>
+  <div class="card"><b>Bảo mật</b><label>PIN mở khóa Fixed Fee (lưu trên máy này)</label><input class="w" data-f="pin" value="${esc(LS.pin||'1234')}"></div>
+  <div class="card"><b>Lịch sử buổi gần đây</b>${S.history.length?S.history.map(h=>`<div style="padding:6px 0;border-top:1px solid var(--line)">${esc(h.name)}<br><span class="mute">${h.count} người • thu ${money(h.paid)} / ${money(h.total)}</span></div>`).join(''):'<div class="mute">Chưa có</div>'}</div>
+  <div class="card"><b>Hệ thống</b><label>Link Apps Script</label><input class="w" id="cUrl" value="${esc(LS.url)}"><div class="row" style="margin-top:10px"><button class="btn" data-a="url">Lưu link</button><button class="btn" data-a="reload">Tải lại từ Sheet</button><button class="btn d" data-a="lock">Khóa app</button></div></div>`}
+
+/* ---------- sự kiện ---------- */
+const P=id=>S.players.find(p=>p.id===id);
+function sheet(h){$('#sheetBody').innerHTML=h;$('#sheet').style.display='flex'}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')e.target.style.display='none'};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;render()}};
+document.addEventListener('input',e=>{if(e.target.id==='srch'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#srch');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='sort'){sortBy=t.value;return render()}
+  if(t.dataset.f==='date'){const[dd,mm,yy]=t.value.split('/');S.cfg.date=t.value;S.cfg.session=WD[new Date(+yy,+mm-1,+dd).getDay()]+', '+t.value;touch();return}
+  if(t.dataset.f==='bank'){const b=S.banks.find(x=>x.name===t.value);S.cfg.bankName=t.value;if(b)S.cfg.bank=b.code;touch();return}
+  if(t.dataset.f==='pin'){LS.pin=t.value;return}
+  if(t.dataset.f==='time'){P(t.dataset.i).time=t.value;touch()}
+  if(t.dataset.f==='rank'){P(t.dataset.i).rank=t.value;touch()}
+  if(t.dataset.f==='cfg'){const k=t.dataset.k;let v=t.value;if(t.type==='checkbox')v=t.checked;else if(t.type==='number')v=(v===''&&(k==='cntM'||k==='cntF'))?'':(+v||0);else if(k==='round')v=+v;S.cfg[k]=v;S=norm(S);touch()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a,p=d.i?P(d.i):null,c=d.c!=null?S.courts[+d.c]:null;
+  const close=()=>$('#sheet').style.display='none';
+  if(a==='g'){addG=d.v;render()}
+  else if(a==='add'){const n=$('#addN').value.trim();if(n){if(S.players.some(x=>x.name===n))return toast('Tên đã có trong buổi');S.players.push({id:n,name:n,g:addG,rank:'TB',time:'19:00',sets:[],extra:0,note:'',paid:false});S=norm(S);touch()}}
+  else if(a==='seed'){[...MALE.map(n=>[n,'M']),...FEMALE.map(n=>[n,'F'])].forEach(([n,g])=>S.players.push({id:uid(),name:n,g,rank:'TB',time:'19:00',sets:[],extra:0,note:'',paid:false}));S=norm(S);touch()}
+  else if(a==='nset'){S.cfg.numSets=Math.max(1,S.cfg.numSets+ +d.v);S=norm(S);touch()}
+  else if(a==='gt'){p.g=p.g==='F'?'M':'F';touch()}
+  else if(a==='del'){if(confirm('Xóa '+p.name+'?')){S.players=S.players.filter(x=>x!==p);S.courts.forEach(c=>c.slots=c.slots.map(s=>s===p.id?null:s));touch()}}
+  else if(a==='set'){p.sets[+d.k]=!p.sets[+d.k];touch()}
+  else if(a==='run'){if(c.run){c.el+=Date.now()-c.at;c.run=false}else{c.at=Date.now();c.run=true}touch()}
+  else if(a==='rm'){c.slots[+d.s]=null;touch()}
+  else if(a==='pick'){const free=S.players.filter(x=>!onCourt().includes(x.id)).sort((x,y)=>nset(x)-nset(y));
+    sheet(`<b>Chọn người chơi (ít set trước)</b>`+free.map(x=>`<div class="row" style="padding:6px 0"><button class="btn sp" style="text-align:left" data-a="put" data-c="${d.c}" data-s="${d.s}" data-i="${x.id}">${esc(x.name)} <span class="mute">${nset(x)} set • ${x.rank}</span></button></div>`).join(''))}
+  else if(a==='put'){c.slots[+d.s]=d.i;close();touch()}
+  else if(a==='clr'){c.slots=[null,null,null,null];c.run=false;c.el=0;touch()}
+  else if(a==='sug'){const free=S.players.filter(x=>!onCourt().includes(x.id)).sort((x,y)=>nset(x)-nset(y)||Math.random()-.5).slice(0,4)
+    .sort((x,y)=>RANKS.indexOf(x.rank)-RANKS.indexOf(y.rank));if(free.length<4)return toast('Chưa đủ 4 người rảnh');
+    c.slots=[free[0].id,free[1].id,free[2].id,free[3].id];c.slots=[c.slots[0],c.slots[1],c.slots[3],c.slots[2]];touch()}
+  else if(a==='done'){recMatch(c,+d.c);c.slots.filter(Boolean).forEach(id=>{const x=P(id),k=x&&x.sets.indexOf(false);if(x&&k>=0)x.sets[k]=true});c.slots=[null,null,null,null];c.run=false;c.el=0;touch();toast('Đã cộng 1 set')}
+  else if(a==='paid'){p.paid=!p.paid;touch()}
+  else if(a==='extra'){const v=prompt('Phụ thu / giảm cho '+p.name+' (đồng, số âm để giảm)',p.extra||0);if(v!==null){p.extra=+v||0;const n=prompt('Ghi chú (vd: chè, revive)',p.note||'');if(n!==null)p.note=n;touch()}}
+  else if(a==='qr')sheet(`<b>${esc(p.name)} • ${money(cost(p))}</b><img class="qr" src="${qrUrl(cost(p),S.cfg.session+' '+p.name)}"><div class="mute" style="text-align:center">${esc(S.cfg.bank)} ${esc(S.cfg.acc)} – ${esc(S.cfg.owner)}</div>`)
+  else if(a==='qr2'){const u=unit();sheet(`<b>QR Nam • ${money(u.M)}</b><img class="qr" src="${qrUrl(u.M,S.cfg.session)}"><b>QR Nữ • ${money(u.F)}</b><img class="qr" src="${qrUrl(u.F,S.cfg.session)}">`)}
+  else if(a==='dpaid'){S.debts.find(x=>String(x.id)===d.i).paid=true;touch()}
+  else if(a==='copy'){navigator.clipboard.writeText(zalo()).then(()=>toast('Đã sao chép'))}
+  else if(a==='close'){if(!confirm('Chốt buổi? Dữ liệu sẽ ghi vào Chi tiết các buổi, Lịch sử buổi và Công nợ rồi đặt lại buổi hiện tại.'))return;
+    (async()=>{clearTimeout(tm);await push();toast('Đang chốt buổi...');try{const r=await api({action:'close'});if(r.ok){adopt(r.state);dirty=false;toast('Đã chốt buổi')}else toast(r.error||'Lỗi chốt buổi')}catch(e){toast('Mất kết nối')}})()}
+  else if(a==='roster'){const free=S.roster.filter(r=>!S.players.some(p=>p.name===r.name));
+    sheet(`<b>Thêm từ danh sách (${free.length})</b>`+(free.map(r=>`<div class="row" style="padding:5px 0"><button class="btn sp" style="text-align:left" data-a="radd" data-i="${esc(r.name)}">${esc(r.name)} <span class="mute">${r.g==='F'?'Nữ':'Nam'} • ${esc(r.rank)} • ${r.time}</span></button></div>`).join('')||'<div class="mute">Tất cả đã có trong buổi</div>'))}
+  else if(a==='radd'){const r=S.roster.find(x=>x.name===d.i);if(r){S.players.push({id:r.name,name:r.name,g:r.g,rank:r.rank,time:r.time||'19:00',sets:[],extra:0,note:'',paid:false});S=norm(S);touch()}}
+  else if(a==='calc'){calcOpen=!calcOpen;render()}
+  else if(a==='auto'){S.cfg.cntM='';S.cfg.cntF='';touch()}
+  else if(a==='step'){const k=d.k;S.cfg[k]=Math.max(k==='courts'?1:0,(+S.cfg[k]||0)+ +d.v);S=norm(S);touch()}
+  else if(a==='fx'){if(fixedOpen)fixedOpen=false;else{const v=prompt('Nhập PIN để mở Fixed Fee');if(v!==String(LS.pin||'1234'))return toast('Sai PIN');fixedOpen=true}render()}
+  else if(a==='addc'){S.cfg.courts++;S=norm(S);touch()}
+  else if(a==='rmc'){if(S.courts.length>1&&confirm('Xóa Sân '+(+d.c+1)+'?')){S.courts.splice(+d.c,1);S.cfg.courts=S.courts.length;touch()}}
+  else if(a==='qs'){qSort=d.v;render()}
+  else if(a==='q'){for(const [ci,c2] of S.courts.entries()){const si=c2.slots.indexOf(null);if(si>=0){c2.slots[si]=d.i;touch();return toast('Vào Sân '+(ci+1))}}toast('Các sân đã đủ người')}
+  else if(a==='url'){LS.url=$('#cUrl').value.trim();toast('Đã lưu link')}
+  else if(a==='reload'){dirty=false;pull().then(()=>toast('Đã tải lại'))}
+  else if(a==='lock')lock();
+});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
