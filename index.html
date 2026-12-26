@@ -170,6 +170,10 @@ li.pr{display:flex;align-items:center;gap:8px}li.pr input{width:20px;height:20px
 [id]{scroll-margin-top:120px}
 .lb{display:grid;gap:2px;font-size:12px;color:var(--mut)}
 .dx{margin-left:6px;color:var(--bad);font-size:13px;padding:2px 6px;border-radius:6px}
+.pill.sync{white-space:nowrap;font-size:12px}
+.pill.sync.ok{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+.pill.sync.wk{background:#FEF3C7;color:#92400E;border-color:#FCD34D}
+.pill.sync.er{background:#FEE2E2;color:#B91C1C;border-color:#FCA5A5}
 </style>
 </head>
 <body>
@@ -182,7 +186,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmt=n=>Math.round(n||0).toLocaleString('vi-VN');
 const num=x=>+String(x||'0').replace(/[^\d.-]/g,'')||0;
 const emptyCourt=()=>({slots:[null,null,null,null],run:false,at:0,el:0});
-let M=null,S={rows:[],st:{courts:[emptyCourt(),emptyCourt()],matches:[],rest:[]},rank:{},cfg:{},tab:'courts',sort:'sets',sg:'rank',ss:'row',dr:{},cfgOpen:true,drawer:false,dg:{},debts:[],cv:[],shut:[],shutP:{},pl:[],pick:null,busy:false,err:''};
+let M=null,S={rows:[],st:{courts:[emptyCourt(),emptyCourt()],matches:[],rest:[]},rank:{},cfg:{},tab:'courts',sort:'sets',sg:'rank',ss:'row',dr:{},cfgOpen:true,pend:0,last:0,serr:'',drawer:false,dg:{},debts:[],cv:[],shut:[],shutP:{},pl:[],pick:null,busy:false,err:''};
 
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let CFG={url:ls.get('apiUrl'),key:ls.get('apiKey')};
@@ -198,7 +202,19 @@ async function flush(){
   }
   it.forEach(x=>one(x.b).then(x.rs,x.rj));
 }
-function api(tool,input){return new Promise((rs,rj)=>{Q.push({b:{op:tool==='get_values'?'get':'put',range:input.range,values:input.values},rs,rj});if(!qt)qt=setTimeout(flush,15)})}
+function syncUI(){
+  const e=$('#sync');if(!e)return;
+  const t=S.last?new Date(S.last):null,hm=t?pad(t.getHours())+':'+pad(t.getMinutes())+':'+pad(t.getSeconds()):'';
+  if(S.pend){e.className='pill sync wk';e.textContent='☁ Đang đồng bộ…'}
+  else if(S.serr){e.className='pill sync er';e.textContent='⚠ Lỗi đồng bộ, bấm để thử lại'}
+  else{e.className='pill sync ok';e.textContent='☁ Đồng bộ'+(hm?' ('+hm+')':'')}
+}
+function api(tool,input){
+  S.pend++;syncUI();
+  const p=new Promise((rs,rj)=>{Q.push({b:{op:tool==='get_values'?'get':'put',range:input.range,values:input.values},rs,rj});if(!qt)qt=setTimeout(flush,15)});
+  p.then(()=>{S.last=Date.now();S.serr=''},e=>{S.serr=(e&&e.message)||'lỗi'}).then(()=>{S.pend--;syncUI()});
+  return p;
+}
 const get=async r=>{const p=await api('get_values',{range:r});return(p&&p.values)||[]};
 const put=(r,v)=>api('update_values',{range:r,values:v});
 const saveSt=()=>put('App_State!A1',[[JSON.stringify(S.st)]]);
@@ -226,11 +242,15 @@ async function load(light){
   const o={};SNAP.forEach(k=>o[k]=S[k]);ls.set('snap',JSON.stringify(o));
 }
 const qerr=er=>{S.err='Không lưu được lên sheet: '+((er&&er.message)||er);render()};
-async function act(fn){
-  if(S.busy||!M)return;
-  S.busy=true;S.err='';render();
-  try{if(fn)await fn();else await load()}catch(e){S.err='Không đọc hoặc ghi được Google Sheet: '+((e&&e.message)||e)}
-  S.busy=false;render();
+let chain=Promise.resolve();
+function act(fn){
+  if(!M)return chain;
+  chain=chain.then(async()=>{
+    S.err='';
+    try{if(fn)await fn();else await load()}catch(e){S.err='Không đọc hoặc ghi được Google Sheet: '+((e&&e.message)||e)}
+    render();
+  });
+  return chain;
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 
@@ -463,11 +483,13 @@ async function newSession(nd,keep){
   S.dr={};await load();
 }
 function render(){
+  const y=window.scrollY,tw0=document.querySelector('.tw'),sl=tw0?tw0.scrollLeft:0;
   const tabs=[['set','Bảng set'],['courts','Xếp sân'],['money','Bill & QR']];
-  $('#app').innerHTML=`<div class="top"><h1><span class="lg"><button class="pill" data-a="drawer" aria-label="Mở menu">☰</button><img src="icon-192.png" alt="" width="34" height="34"><span>${esc(S.cfg.name||'47 Badminton')}<small>${S.rows.length} người</small></span></span><button class="pill" data-a="refresh">${S.busy?'Đang tải':'Tải lại'}</button></h1>
+  $('#app').innerHTML=`<div class="top"><h1><span class="lg"><button class="pill" data-a="drawer" aria-label="Mở menu">☰</button><img src="icon-192.png" alt="" width="34" height="34"><span>${esc(S.cfg.name||'47 Badminton')}<small>${S.rows.length} người</small></span></span><button id="sync" class="pill sync ok" data-a="refresh">☁ Đồng bộ</button></h1>
   <nav class="tabs">${tabs.map(([k,l])=>`<button class="t-${k}${S.tab===k?' on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</nav></div>
-  <main class="m-${S.tab}${S.busy?' busy':''}">${S.err?`<div class="err"><span>${esc(S.err)}</span><button data-a="refresh">Thử lại</button><button data-a="reset">Nhập lại kết nối</button></div>`:''}${!M?setupH():({set:setTab,courts:courtsTab,money:moneyTab,cfg:cfgTab,ov:ovTab,debt:debtTab})[S.tab]()}</main>${modalH()}${drawerH()}`;
-  tick();
+  <main class="m-${S.tab}">${S.err?`<div class="err"><span>${esc(S.err)}</span><button data-a="refresh">Thử lại</button><button data-a="reset">Nhập lại kết nối</button></div>`:''}${!M?setupH():({set:setTab,courts:courtsTab,money:moneyTab,cfg:cfgTab,ov:ovTab,debt:debtTab})[S.tab]()}</main>${modalH()}${drawerH()}`;
+  window.scrollTo(0,y);const tw1=document.querySelector('.tw');if(tw1)tw1.scrollLeft=sl;
+  syncUI();tick();
 }
 function tick(){
   document.querySelectorAll('.timer').forEach(e=>{const at=+e.dataset.at;if(!at)return;const s=Math.max(0,Math.floor((Date.now()-at)/1000));e.textContent=Math.floor(s/60)+':'+pad(s%60)});
@@ -483,7 +505,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a,ci=+b.dataset.c,n=b.dataset.n,C=S.st.courts;
   if(a==='save'){const u=$('#u').value.trim(),k=$('#k').value.trim();if(!/^https:\/\/script\.google\.com\//.test(u)||!k){toast('Cần link Apps Script https và mã bảo vệ');return}ls.set('apiUrl',u);ls.set('apiKey',k);location.reload();return}
   if(a==='reset'){ls.del('apiUrl');ls.del('apiKey');location.reload();return}
-  if(a==='tab'){S.tab=b.dataset.v;render();return}
+  if(a==='tab'){S.tab=b.dataset.v;render();window.scrollTo(0,0);return}
   if(a==='sort'){S.sort=b.dataset.v;render();return}
   if(a==='copy'){const p=S.rows.find(r=>r.n===n);if(p)copy(msgFor(p));return}
   if(a==='slot'){
@@ -546,7 +568,7 @@ document.addEventListener('click',e=>{
   render();
   if(!M)return;
   await act();
-  setInterval(()=>{if(!S.busy&&document.visibilityState==='visible'&&!S.pick&&!S.modal&&!(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox'))load(true).then(render).catch(()=>{})},30000);
+  setInterval(()=>{if(!S.pend&&document.visibilityState==='visible'&&!S.pick&&!S.modal&&!(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox'))load(true).then(render).catch(()=>{})},30000);
 })();
 </script>
 </body>
