@@ -186,36 +186,50 @@ let M=null,S={rows:[],st:{courts:[emptyCourt(),emptyCourt()],matches:[],rest:[]}
 
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let CFG={url:ls.get('apiUrl'),key:ls.get('apiKey')};
-async function api(tool,input){
-  const body={key:CFG.key,op:tool==='get_values'?'get':'put',range:input.range,values:input.values};
-  const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify(body)});
-  const j=await r.json();
-  if(j.error)throw new Error(j.error);
-  return j;
+let Q=[],qt=0,legacy=false;
+const one=async b=>{const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify(Object.assign({key:CFG.key},b))});const j=await r.json();if(j.error)throw new Error(j.error);return j};
+async function flush(){
+  const it=Q;Q=[];qt=0;
+  if(!legacy){
+    try{
+      const j=await one({op:'batch',items:it.map(x=>x.b)});
+      it.forEach((x,i)=>{const r=(j.results||[])[i]||{error:'Không có phản hồi'};r.error?x.rj(new Error(r.error)):x.rs(r)});return;
+    }catch(e){if(!/getRange|parameters|Thao tác/i.test(e.message)){it.forEach(x=>x.rj(e));return}legacy=true}
+  }
+  it.forEach(x=>one(x.b).then(x.rs,x.rj));
 }
+function api(tool,input){return new Promise((rs,rj)=>{Q.push({b:{op:tool==='get_values'?'get':'put',range:input.range,values:input.values},rs,rj});if(!qt)qt=setTimeout(flush,15)})}
 const get=async r=>{const p=await api('get_values',{range:r});return(p&&p.values)||[]};
 const put=(r,v)=>api('update_values',{range:r,values:v});
 const saveSt=()=>put('App_State!A1',[[JSON.stringify(S.st)]]);
 const lv=p=>S.rank[p.rk]||0;
 
-async function load(){
-  const [a,b,c,d,e2,f2,g2]=await Promise.all([get(SH+'!A6:T45'),get("'Cài đặt'!B5:B45"),get('App_State!A1'),get("'Danh mục'!F5:G24"),get("'Danh mục'!A5:D14"),get("'Người chơi'!A4:D203"),get("'Công nợ'!A4:G300")]);
+const SNAP=['rows','st','rank','cfg','cv','shut','shutP','pl','debts','next','dnext'];
+function hydrate(){try{const o=JSON.parse(ls.get('snap')||'null');if(o&&o.rows)SNAP.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}catch(e){}}
+async function load(light){
+  const J=[get(SH+'!A6:T45'),get('App_State!A1')];
+  if(!light)J.push(get("'Cài đặt'!B5:B45"),get("'Danh mục'!F5:G24"),get("'Danh mục'!A5:D14"),get("'Người chơi'!A4:D203"),get("'Công nợ'!A4:G300"));
+  const [a,c,b,d,e2,f2,g2]=await Promise.all(J);
   S.rows=a.map((r,i)=>({row:6+i,n:(r[1]||'').trim(),g:r[2]||'',adj:num(r[15]),note:r[19]||'',rk:r[3]||'',t:r[4]||'',set:[...COLS].map((_,k)=>r[5+k]==='TRUE'),sets:num(r[14]),amt:num(r[17]),paid:r[18]==='TRUE'})).filter(p=>p.n);
-  S.debts=g2.map((r,i)=>({row:4+i,d:r[0]||'',n:(r[1]||'').trim(),amt:num(r[2]),sess:r[3]||'',st:r[4]||''}));
-  const nd0=S.debts.find(x=>!x.n);S.dnext=nd0?nd0.row:(S.debts.length<297?4+S.debts.length:0);
-  S.pl=f2.map((r,i)=>({row:4+i,n:(r[0]||'').trim(),rk:r[1]||'',g:r[2]||'',t:r[3]||''}));
   const ie=a.findIndex(r=>!(r[1]||'').trim());S.next=ie>=0?6+ie:(a.length<40?6+a.length:0);
-  const g=i=>(b[i]||[])[0]||'';
-  S.cv=b;S.shut=e2.map(r=>r[0]).filter(Boolean);S.shutP={};e2.forEach(r=>{if(r[0])S.shutP[r[0]]=num(r[3])});S.cfg={pm:num(g(33)),pf:num(g(34)),name:g(0),bank:g(37),code:g(38),acct:g(39),owner:g(40)};
+  if(!light){
+    S.debts=g2.map((r,i)=>({row:4+i,d:r[0]||'',n:(r[1]||'').trim(),amt:num(r[2]),sess:r[3]||'',st:r[4]||''}));
+    const nd0=S.debts.find(x=>!x.n);S.dnext=nd0?nd0.row:(S.debts.length<297?4+S.debts.length:0);
+    S.pl=f2.map((r,i)=>({row:4+i,n:(r[0]||'').trim(),rk:r[1]||'',g:r[2]||'',t:r[3]||''}));
+    const g=i=>(b[i]||[])[0]||'';
+    S.cv=b;S.shut=e2.map(r=>r[0]).filter(Boolean);S.shutP={};e2.forEach(r=>{if(r[0])S.shutP[r[0]]=num(r[3])});S.cfg={pm:num(g(33)),pf:num(g(34)),name:g(0),bank:g(37),code:g(38),acct:g(39),owner:g(40)};
+    S.rank={};d.forEach(r=>{if(r[0])S.rank[r[0]]=num(r[1])});
+  }
   try{const j=JSON.parse((c[0]||[])[0]);if(j&&j.courts)S.st=j}catch(e){}
   S.st.courts=S.st.courts&&S.st.courts.length?S.st.courts:[emptyCourt(),emptyCourt()];
   S.st.matches=S.st.matches||[];S.st.rest=S.st.rest||[];
-  S.rank={};d.forEach(r=>{if(r[0])S.rank[r[0]]=num(r[1])});
+  const o={};SNAP.forEach(k=>o[k]=S[k]);ls.set('snap',JSON.stringify(o));
 }
+const qerr=er=>{S.err='Không lưu được lên sheet: '+((er&&er.message)||er);render()};
 async function act(fn){
   if(S.busy||!M)return;
   S.busy=true;S.err='';render();
-  try{await load();if(fn)await fn()}catch(e){S.err='Không đọc hoặc ghi được Google Sheet: '+((e&&e.message)||e)}
+  try{if(fn)await fn();else await load()}catch(e){S.err='Không đọc hoặc ghi được Google Sheet: '+((e&&e.message)||e)}
   S.busy=false;render();
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -309,7 +323,8 @@ function courtsTab(){
   +`<div class="row"><button class="ghost" data-a="addcourt">Thêm sân</button><button class="ghost" data-a="delcourt" ${S.st.courts.length>1&&!lastC.run&&lastC.slots.every(x=>!x)?'':'disabled'}>Bỏ sân cuối</button></div>`
   +`<h2 id="queue">Hàng chờ (${q.length})<span class="seg">${[['sets','Ít set'],['rank','Rank'],['time','Giờ đến']].map(([k,l])=>`<button class="${S.sort===k?'on':''}" data-a="sort" data-v="${k}">${l}</button>`).join('')}</span></h2>`
   +(q.length?`<div class="chips">${q.map(p=>`<div class="cw"><button class="chip" data-a="put" data-n="${esc(p.n)}">${rkp(p)}${gp(p)}<span class="sb">${p.sets} set</span><i>${esc(p.t)}</i></button><button class="x" data-a="rest" data-n="${esc(p.n)}" aria-label="Cho ${esc(p.n)} nghỉ">Nghỉ</button></div>`).join('')}</div>`:'<p class="empty">Không còn ai trong hàng chờ.</p>')
-  +(rest.length?`<h2>Đã nghỉ (${rest.length})</h2><div class="chips">${rest.map(p=>`<div class="cw"><button class="chip" data-a="unrest" data-n="${esc(p.n)}">${rkp(p)}${gp(p)}<i>Chạm để quay lại</i></button></div>`).join('')}</div>`:'');
+  +(rest.length?`<h2>Đã nghỉ (${rest.length})</h2><div class="chips">${rest.map(p=>`<div class="cw"><button class="chip" data-a="unrest" data-n="${esc(p.n)}">${rkp(p)}${gp(p)}<i>Chạm để quay lại</i></button></div>`).join('')}</div>`:'')
+  +`<h2 id="hist">Lịch sử trận (${S.st.matches.length})</h2>`+histTab();
 }
 const RK={'TB':'r1','TBY, TB-':'r2','TBY-, Y++':'r3','Y+':'r4','K':'r5','TB+':'r5','Y':'r6'};
 const rkp=p=>p.rk?`<span class="rk ${RK[p.rk]||'r6'}">${esc(p.rk)}</span>`:'';
@@ -323,24 +338,24 @@ function setTab(){
   return`<div class="bar"><button class="main" data-a="addp">+ Thêm người</button><span class="seg">${[['row','Thứ tự'],['rank','Rank'],['gender','Giới tính'],['sets','Số set']].map(([k,l])=>`<button class="${S.ss===k?'on':''}" data-a="ss" data-v="${k}">${l}</button>`).join('')}</span></div>
   <div class="tw"><table class="tb"><thead><tr><th>Rank</th><th>Tên</th><th>Set</th>${[...COLS].map((_,k)=>`<th>S${k+1}</th>`).join('')}</tr></thead><tbody>${sorted().map(p=>`<tr><td>${rkp(p)}</td><td>${gp(p)}<button class="dx" data-a="delp" data-n="${esc(p.n)}" aria-label="Xóa ${esc(p.n)} khỏi buổi">✕</button></td><td><span class="sc">${p.sets}/9</span></td>${p.set.map((v,k)=>`<td><input type="checkbox" data-a="set" data-n="${esc(p.n)}" data-k="${k}" ${v?'checked':''} aria-label="Set ${k+1} của ${esc(p.n)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="empty">Bấm Bắt đầu ở tab Xếp sân là app tự tích thêm 1 set. Có thể tích tay ở đây để sửa.</p>
-  ${cfgTab()}
-  <h2 id="hist">Lịch sử trận (${S.st.matches.length})</h2>${histTab()}`;
+  ${cfgTab()}`;
 }
 async function addToSession(n){
   if(S.rows.some(p=>p.n===n)){S.err=n+' đã có trong buổi';return}
   if(!S.next){S.err='Bảng buổi chơi đã đủ 40 dòng';return}
-  await put(`${SH}!B${S.next}`,[[n]]);await load();
+  await put(`${SH}!B${S.next}`,[[n]]);await load(true);
 }
 async function addNew(n,g,rk,t){
   if(S.pl.some(p=>p.n.toLowerCase()===n.toLowerCase())){S.err='Tên này đã có trong danh sách, hãy chọn ở mục người cũ';return}
   const e=S.pl.find(p=>!p.n),row=e?e.row:(S.pl.length<200?4+S.pl.length:0);
   if(!row){S.err='Danh sách người chơi đã đầy';return}
   await put(`'Người chơi'!A${row}:D${row}`,[[n,rk,g,t]]);
+  if(e)Object.assign(e,{n,rk,g,t});else S.pl.push({row,n,rk,g,t});
   await addToSession(n);
 }
 function addH(){
   const old=S.pl.filter(p=>p.n&&!S.rows.some(r=>r.n===p.n)).sort((a,b)=>a.n.localeCompare(b.n,'vi')),rks=Object.keys(S.rank).sort((a,b)=>S.rank[b]-S.rank[a]);
-  return`<div class="ov" data-a="ovl"><div class="dlg"><h3>Thêm người chơi</h3><small>Người cũ</small><select id="po"><option value="">Chọn người cũ (${old.length})</option>${old.map(p=>`<option>${esc(p.n)}</option>`).join('')}</select><button class="main" data-a="addold">Thêm người cũ</button><hr><small>Người mới (lưu vào danh sách Người chơi)</small><input id="pn" placeholder="Tên"><div class="fg"><select id="pg"><option>Nam</option><option>Nữ</option></select><select id="pr">${rks.map(x=>`<option${x==='TB'?' selected':''}>${esc(x)}</option>`).join('')}</select></div><input id="pt" value="19:00" aria-label="Giờ chơi"><button class="main" data-a="addnew">Tạo và thêm</button><button class="ghost" data-a="close">Hủy</button></div></div>`;
+  return`<div class="ov" data-a="ovl"><div class="dlg"><h3>Thêm người chơi</h3><small>Người cũ</small><select id="po"><option value="">Chọn người cũ (${old.length})</option>${old.map(p=>`<option value="${esc(p.n)}">${esc(p.n)}${p.rk?' • '+esc(p.rk):''}</option>`).join('')}</select><button class="main" data-a="addold">Thêm người cũ</button><hr><small>Người mới (lưu vào danh sách Người chơi)</small><input id="pn" placeholder="Tên"><div class="fg"><select id="pg"><option>Nam</option><option>Nữ</option></select><select id="pr">${rks.map(x=>`<option${x==='TB'?' selected':''}>${esc(x)}</option>`).join('')}</select></div><small>Giờ chơi</small><select id="pt"><option>19-21</option><option>19-22</option><option>20-22</option></select><button class="main" data-a="addnew">Tạo và thêm</button><button class="ghost" data-a="close">Hủy</button></div></div>`;
 }
 function moneyTab(){
   const f=S.cfg,tot=S.rows.reduce((s,p)=>s+p.amt,0),pd=S.rows.filter(p=>p.paid),ps=pd.reduce((s,p)=>s+p.amt,0);
@@ -389,7 +404,7 @@ function histTab(){
 function setupH(){return`<div class="card"><h3>Kết nối Google Sheet</h3><p class="empty">Dán link Apps Script (kết thúc bằng /exec) và mã bảo vệ bạn đã đặt trong Code.gs. Thông tin chỉ lưu trên điện thoại này.</p><input id="u" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"><input id="k" type="password" placeholder="Mã bảo vệ" autocomplete="off"><div class="row"><button class="main" data-a="save">Lưu và mở</button></div></div>`}
 const NAV=[['1. Tổng quan',[['📅','Tạo buổi mới','new','','#F59E0B'],['🏠','Tổng quan','ov','','#2563EB'],['⏳','Nợ hôm trước','debt','','#DC2626']]],
 ['2. Buổi chơi',[['📅','Buổi hiện tại','set','','#0891B2']]],
-['3. Người chơi & Sân',[['📋','Bảng Set người chơi','set','','#2563EB'],['🏟️','Xếp sân','courts','','#EA580C'],['⏳','Hàng chờ vào sân','courts','queue','#0D9488'],['📜','Lịch sử trận','set','hist','#7C3AED']]],
+['3. Người chơi & Sân',[['📋','Bảng Set người chơi','set','','#2563EB'],['🏟️','Xếp sân','courts','','#EA580C'],['⏳','Hàng chờ vào sân','courts','queue','#0D9488'],['📜','Lịch sử trận','courts','hist','#7C3AED']]],
 ['4. Tiền & Thu',[['⚙️','Fixed Fee','set','ffee','#475569'],['🧮','Tính tiền sân + cầu','set','cfgp','#16A34A'],['📱','QR Nam / Nữ & đối soát','money','qr','#1D4ED8'],['💬','Tin nhắn Zalo & STK','money','zalo','#DB2777']]],
 ['5. Công cụ',[['⚙️','Cài đặt','set','cfgp','#475569'],['🔄','Tải lại từ sheet','refresh','','#0891B2']]]];
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -422,8 +437,8 @@ async function delPlayer(n,all){
   S.st.courts.forEach(c=>{const i=c.slots.indexOf(n);if(i>=0)c.slots[i]=null});
   S.st.rest=S.st.rest.filter(x=>x!==n);
   const w=[put(`${SH}!B${p.row}`,[['']]),put(`${SH}!F${p.row}:N${p.row}`,[Array(9).fill(false)]),put(`${SH}!P${p.row}`,[['']]),put(`${SH}!S${p.row}`,[[false]]),put(`${SH}!T${p.row}`,[['']]),saveSt()];
-  if(all){const m=S.pl.find(x=>x.n===n);if(m)w.push(put(`'Người chơi'!A${m.row}:D${m.row}`,[['','','','']]))}
-  await Promise.all(w);await load();
+  if(all){const m=S.pl.find(x=>x.n===n);if(m){w.push(put(`'Người chơi'!A${m.row}:D${m.row}`,[['','','','']]));m.n=''}}
+  await Promise.all(w);await load(true);
 }
 function newH(){
   const un=S.rows.filter(p=>!p.paid&&p.amt>0),tot=S.rows.reduce((t,p)=>t+p.amt,0);
@@ -472,7 +487,7 @@ document.addEventListener('click',e=>{
   if(a==='sort'){S.sort=b.dataset.v;render();return}
   if(a==='copy'){const p=S.rows.find(r=>r.n===n);if(p)copy(msgFor(p));return}
   if(a==='slot'){
-    if(C[ci].slots[+b.dataset.i]){act(async()=>{S.st.courts[ci].slots[+b.dataset.i]=null;await saveSt()})}
+    if(C[ci].slots[+b.dataset.i]){C[ci].slots[+b.dataset.i]=null;render();saveSt().catch(qerr)}
     else{S.pick={c:ci,i:+b.dataset.i};render()}
     return;
   }
@@ -480,7 +495,7 @@ document.addEventListener('click',e=>{
   if(a==='ss'||a==='sg'){S[a]=b.dataset.v;render();return}
   if(a==='addp'){S.modal={add:1};render();return}
   if(a==='addold'){const v=$('#po').value;if(!v)return;S.modal=null;act(()=>addToSession(v));return}
-  if(a==='addnew'){const v=$('#pn').value.trim();if(!v){toast('Nhập tên người mới');return}const g=$('#pg').value,rk=$('#pr').value,t=$('#pt').value.trim()||'19:00';S.modal=null;act(()=>addNew(v,g,rk,t));return}
+  if(a==='addnew'){const v=$('#pn').value.trim();if(!v){toast('Nhập tên người mới');return}const g=$('#pg').value,rk=$('#pr').value,t=$('#pt').value||'19-21';S.modal=null;act(()=>addNew(v,g,rk,t));return}
   if(a==='delp'){S.modal={del:n};render();return}
   if(a==='delok'||a==='delall'){S.modal=null;act(()=>delPlayer(n,a==='delall'));return}
   if(a==='drawer'){S.drawer=!S.drawer;render();return}
@@ -506,7 +521,10 @@ document.addEventListener('click',e=>{
   if(a==='qr'||a==='adj'){S.modal={n,qr:a==='qr'};render();if(a==='adj'){const i=$('#ad');if(i)i.select()}return}
   if(a==='copyall'){copy(S.zalo);return}
   if(a==='set'){const p=S.rows.find(r=>r.n===n),k=+b.dataset.k;if(!p)return;p.set[k]=!p.set[k];p.sets+=p.set[k]?1:-1;render();put(`${SH}!${COLS[k]}${p.row}`,[[p.set[k]]]).catch(x=>{S.err='Không ghi được set: '+x.message;render()});return}
-  if(a==='adjok'){const v=num($('#ad').value),t=$('#an').value.trim();S.modal=null;act(async()=>{const p=S.rows.find(r=>r.n===n);if(!p)return;await Promise.all([put(`${SH}!P${p.row}`,[[v]]),put(`${SH}!T${p.row}`,[[t]])]);await load()});return}
+  if(a==='adjok'){const v=num($('#ad').value),t=$('#an').value.trim();S.modal=null;act(async()=>{const p=S.rows.find(r=>r.n===n);if(!p)return;await Promise.all([put(`${SH}!P${p.row}`,[[v]]),put(`${SH}!T${p.row}`,[[t]])]);await load(true)});return}
+  if(a==='paid'){const p=S.rows.find(r=>r.n===n);if(p){p.paid=!p.paid;render();put(`${SH}!S${p.row}`,[[p.paid]]).catch(qerr)}return}
+  const QK={put:()=>{const t=target();if(!t){toast('Chưa có chỗ trống ở sân nào');return false}S.st.courts[t.c].slots[t.i]=n;S.pick=null},rest:()=>{S.st.rest.push(n)},unrest:()=>{S.st.rest=S.st.rest.filter(x=>x!==n)},auto:()=>suggest(ci),addcourt:()=>{S.st.courts.push(emptyCourt())},delcourt:()=>{S.st.courts.pop()}};
+  if(QK[a]){if(QK[a]()===false)return;render();saveSt().catch(qerr);return}
   act(async()=>{
     const c=S.st.courts[ci];
     if(a==='put'){const t=target();if(!t){toast('Chưa có chỗ trống ở sân nào');return}S.st.courts[t.c].slots[t.i]=n;S.pick=null;await saveSt()}
@@ -524,10 +542,11 @@ document.addEventListener('click',e=>{
 
 (async()=>{
   M=!!(CFG.url&&CFG.key);
+  if(M)hydrate();
   render();
   if(!M)return;
   await act();
-  setInterval(()=>{if(!S.busy&&document.visibilityState==='visible'&&!S.pick&&!S.modal&&!(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox'))act()},30000);
+  setInterval(()=>{if(!S.busy&&document.visibilityState==='visible'&&!S.pick&&!S.modal&&!(document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox'))load(true).then(render).catch(()=>{})},30000);
 })();
 </script>
 </body>
