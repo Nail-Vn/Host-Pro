@@ -149,6 +149,16 @@ li.pr{display:flex;align-items:center;gap:8px}li.pr input{width:20px;height:20px
 .dlg h3{margin:0;font-size:16px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.bar .main{padding:6px 12px;border-radius:8px;font-weight:600}
 .dlg .main{padding:9px;border-radius:8px;font-weight:600}.dlg hr{border:0;border-top:1px solid var(--line);width:100%;margin:4px 0}
+.cfgc{padding:10px}.ch{display:flex;justify-content:space-between;align-items:center}
+.chips2{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pill.b{background:#E0F2FE;color:#0369A1;border-color:#7DD3FC}
+.pill.ff.on{background:#FDE68A;border:2px dashed #B45309;color:#78350F}
+.sub{border:1px solid var(--line);border-top:4px solid var(--sc);border-radius:12px;padding:8px;margin:8px 0;display:grid;gap:6px}
+.sub h4{margin:0;font-size:14px}.sub label,.cfgc>label{font-size:12px;color:var(--mut);display:grid;gap:2px}
+.sub.o{--sc:#F59E0B}.sub.t{--sc:#0E7490}.sub.g{--sc:#16A34A}.sub.p{--sc:#9333EA}.sub.y{--sc:#EAB308}
+.ok{margin:0;color:var(--ok);font-weight:600;font-size:13px}
+.dis{opacity:.45;pointer-events:none}
+.stp{display:flex;gap:6px}.stp input{text-align:center;margin:0}.stp button{border:1px solid var(--line);border-radius:10px;min-width:40px;font-weight:800;background:var(--card)}.stp .main{border:0;color:#fff}
 </style>
 </head>
 <body>
@@ -161,7 +171,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmt=n=>Math.round(n||0).toLocaleString('vi-VN');
 const num=x=>+String(x||'0').replace(/[^\d.-]/g,'')||0;
 const emptyCourt=()=>({slots:[null,null,null,null],run:false,at:0,el:0});
-let M=null,S={rows:[],st:{courts:[emptyCourt(),emptyCourt()],matches:[],rest:[]},rank:{},cfg:{},tab:'courts',sort:'sets',sg:'rank',ss:'row',pick:null,busy:false,err:''};
+let M=null,S={rows:[],st:{courts:[emptyCourt(),emptyCourt()],matches:[],rest:[]},rank:{},cfg:{},tab:'courts',sort:'sets',sg:'rank',ss:'row',dr:{},cfgOpen:true,cv:[],shut:[],shutP:{},pl:[],pick:null,busy:false,err:''};
 
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let CFG={url:ls.get('apiUrl'),key:ls.get('apiKey')};
@@ -178,12 +188,12 @@ const saveSt=()=>put('App_State!A1',[[JSON.stringify(S.st)]]);
 const lv=p=>S.rank[p.rk]||0;
 
 async function load(){
-  const [a,b,c,d,e2,f2]=await Promise.all([get(SH+'!A6:T45'),get("'Cài đặt'!B5:B45"),get('App_State!A1'),get("'Danh mục'!F5:G24"),get("'Danh mục'!A5:A14"),get("'Người chơi'!A4:D203")]);
+  const [a,b,c,d,e2,f2]=await Promise.all([get(SH+'!A6:T45'),get("'Cài đặt'!B5:B45"),get('App_State!A1'),get("'Danh mục'!F5:G24"),get("'Danh mục'!A5:D14"),get("'Người chơi'!A4:D203")]);
   S.rows=a.map((r,i)=>({row:6+i,n:(r[1]||'').trim(),g:r[2]||'',adj:num(r[15]),note:r[19]||'',rk:r[3]||'',t:r[4]||'',set:[...COLS].map((_,k)=>r[5+k]==='TRUE'),sets:num(r[14]),amt:num(r[17]),paid:r[18]==='TRUE'})).filter(p=>p.n);
   S.pl=f2.map((r,i)=>({row:4+i,n:(r[0]||'').trim(),rk:r[1]||'',g:r[2]||'',t:r[3]||''}));
   const ie=a.findIndex(r=>!(r[1]||'').trim());S.next=ie>=0?6+ie:(a.length<40?6+a.length:0);
   const g=i=>(b[i]||[])[0]||'';
-  S.cv=b;S.shut=e2.map(r=>r[0]).filter(Boolean);S.cfg={pm:num(g(33)),pf:num(g(34)),name:g(0),bank:g(37),code:g(38),acct:g(39),owner:g(40)};
+  S.cv=b;S.shut=e2.map(r=>r[0]).filter(Boolean);S.shutP={};e2.forEach(r=>{if(r[0])S.shutP[r[0]]=num(r[3])});S.cfg={pm:num(g(33)),pf:num(g(34)),name:g(0),bank:g(37),code:g(38),acct:g(39),owner:g(40)};
   try{const j=JSON.parse((c[0]||[])[0]);if(j&&j.courts)S.st=j}catch(e){}
   S.st.courts=S.st.courts&&S.st.courts.length?S.st.courts:[emptyCourt(),emptyCourt()];
   S.st.matches=S.st.matches||[];S.st.rest=S.st.rest||[];
@@ -330,10 +340,25 @@ function moneyTab(){
   <div class="qg">${q('QR Nam',f.pm)}${q('QR Nữ',f.pf)}</div>
   <div class="card"><h3>Tin nhắn Zalo</h3><pre class="zl">${esc(zalo)}</pre><div class="row"><button class="main" data-a="copyall">Sao chép tin nhắn</button></div></div>`;
 }
-const FLD=[['Tên buổi',5,'t'],['Chế độ tính tiền',7,'s',['Chia theo chi phí','Giá cố định']],['Chỉ tính người đã đánh',8,'s',['Không','Có']],['Số sân',11,'n'],['Giá 1 sân / buổi (đ)',12,'n'],['Loại cầu',14,'s','shut'],['Số trái đã dùng',16,'n'],['Chi phí khác (đ)',18,'n'],['Lời mong muốn (đ)',20,'n'],['Nam hơn Nữ (đ)',24,'n'],['Làm tròn (đ)',25,'s',['0','1000','5000']],['Giá Nam cố định (đ)',34,'n'],['Giá Nữ cố định (đ)',35,'n']];
+const fv=r=>S.dr[r]!==undefined?String(S.dr[r]):((S.cv[r-5]||[])[0]||'');
+function setDr(r,v){const o=(S.cv[r-5]||[])[0]||'';if(String(v)===o||String(v)===o.replace(/,/g,''))delete S.dr[r];else S.dr[r]=v}
+const fi=(l,r,t)=>`<label>${l}<input data-f="${r}" data-t="${t||'t'}" ${t==='n'?'inputmode="numeric"':''} value="${esc(t==='n'?num(fv(r)):fv(r))}"></label>`;
+const fs=(l,r,ops)=>`<label>${l}<select data-f="${r}" data-t="s">${ops.map(x=>`<option${String(x)===fv(r)||String(x)===fv(r).replace(/,/g,'')?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+const fst=(l,r)=>`<label>${l}<span class="stp"><button data-a="step" data-f="${r}" data-d="-1" aria-label="Giảm">−</button><input data-f="${r}" data-t="n" inputmode="numeric" value="${num(fv(r))}"><button class="main" data-a="step" data-f="${r}" data-d="1" aria-label="Tăng">+</button></span></label>`;
 function cfgTab(){
-  const f=S.cfg,v=r=>(S.cv[r-5]||[])[0]||'';
-  return`<div class="card"><h3>Tính tiền buổi chơi</h3><p class="empty">Sân ${esc(v(13))}đ + Cầu ${esc(v(17))}đ → Nam ${fmt(f.pm)}đ • Nữ ${fmt(f.pf)}đ</p><div class="fg">${FLD.map(([l,r,t,o])=>{const val=v(r),ops=o==='shut'?S.shut:o;return`<label>${l}${t==='s'?`<select data-f="${r}" data-t="s">${ops.map(x=>`<option${x===val||x===val.replace(/,/g,'')?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input data-f="${r}" data-t="${t}" ${t==='n'?'inputmode="numeric"':''} value="${esc(t==='n'?num(val):val)}">`}</label>`}).join('')}</div></div>`;
+  const f=S.cfg,ff=fv(7)==='Giá cố định',nd=Object.keys(S.dr).length,nam=S.rows.filter(p=>p.g==='Nam').length,nu=S.rows.filter(p=>p.g==='Nữ').length;
+  const sa=num(fv(11))*num(fv(12)),q=num(fv(16)),cau=q*(S.shutP[fv(14)]||0),d=ff?'dis ':'';
+  const body=`${fi('Tên buổi',5)}
+  <div class="sub o"><h4>Người chơi</h4><p class="ok">Tổng ${S.rows.length} (${nam} Nam + ${nu} Nữ) • tự đếm</p>${fs('Chỉ tính người đã đánh ít nhất 1 set',8,['Không','Có'])}</div>
+  <div class="${d}sub t"><h4>Tiền sân</h4><div class="fg">${fst('Số sân',11)}${fi('Giá 1 sân / buổi (đ)',12,'n')}</div><p class="ok">Tiền sân: ${num(fv(11))} × ${fmt(num(fv(12)))}đ = ${fmt(sa)}đ</p></div>
+  <div class="${d}sub g"><h4>Tiền cầu</h4><div class="fg">${fs('Loại cầu (ống 12 trái)',14,S.shut)}${fst('Số trái đã dùng',16)}</div>${fi('Chi phí khác: nước, đá (đ)',18,'n')}<p class="ok">Thành tiền cầu: ${fmt(cau)}đ = ${(q/12).toFixed(1)} ống</p></div>
+  <div class="${d}sub p"><h4>Chia tiền</h4><div class="fg">${fi('Nam hơn Nữ (đ)',24,'n')}${fs('Làm tròn tiền (đ)',25,['0','1000','5000'])}</div>${fi('Lời mong muốn (đ)',20,'n')}<p class="ok">Tổng chi phí: ${fmt(sa+cau+num(fv(18)))}đ</p></div>
+  <div class="sub y"><h4>Fixed Fee (giá cố định)</h4><div class="fg">${fi('Giá Nam cố định (đ)',34,'n')}${fi('Giá Nữ cố định (đ)',35,'n')}</div></div>`;
+  return`<div class="card cfgc"><div class="ch"><h3>⚙️ Tính tiền buổi chơi</h3><button class="pill" data-a="cfgtog">${S.cfgOpen?'Thu gọn ▲':'Mở rộng ▼'}</button></div>
+  <div class="chips2"><span class="pill b">Nam ${fmt(f.pm)}đ • Nữ ${fmt(f.pf)}đ</span><button class="pill ff${ff?' on':''}" data-a="ff">${ff?'🔐':'🔓'} Fixed Fee</button></div>
+  ${ff?'<p class="empty">Đã khóa: đang tính giá cố định Nam/Nữ, bỏ qua tiền sân, cầu và chia tiền.</p>':''}
+  ${S.cfgOpen?body:''}
+  <div class="row"><button class="ghost" data-a="cfgload">Tải lại từ sheet</button><button class="main" data-a="cfgsave" ${nd?'':'disabled'}>Lưu lên sheet${nd?' ('+nd+')':''}</button></div>${nd?'<p class="empty">Có thay đổi chưa lưu. Giá Nam/Nữ trên đầu chỉ cập nhật sau khi lưu.</p>':''}</div>`;
 }
 function modalH(){
   const m=S.modal;if(m&&m.add)return addH();
@@ -360,8 +385,7 @@ setInterval(tick,1000);
 
 document.addEventListener('change',e=>{
   const el=e.target,r=el.dataset.f;if(!r)return;
-  const v=(el.dataset.t==='n'||r==='25')?num(el.value):el.value;
-  act(async()=>{await put(`'Cài đặt'!B${r}`,[[v]]);await load()});
+  setDr(r,(el.dataset.t==='n'||r==='25')?num(el.value):el.value);render();
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
@@ -381,6 +405,11 @@ document.addEventListener('click',e=>{
   if(a==='addp'){S.modal={add:1};render();return}
   if(a==='addold'){const v=$('#po').value;if(!v)return;S.modal=null;act(()=>addToSession(v));return}
   if(a==='addnew'){const v=$('#pn').value.trim();if(!v){toast('Nhập tên người mới');return}const g=$('#pg').value,rk=$('#pr').value,t=$('#pt').value.trim()||'19:00';S.modal=null;act(()=>addNew(v,g,rk,t));return}
+  if(a==='cfgtog'){S.cfgOpen=!S.cfgOpen;render();return}
+  if(a==='ff'){setDr(7,fv(7)==='Giá cố định'?'Chia theo chi phí':'Giá cố định');render();return}
+  if(a==='step'){const r=b.dataset.f;setDr(r,Math.max(0,num(fv(r))+ +b.dataset.d));render();return}
+  if(a==='cfgload'){S.dr={};act();return}
+  if(a==='cfgsave'){act(async()=>{await Promise.all(Object.entries(S.dr).map(([r,v])=>put(`'Cài đặt'!B${r}`,[[v]])));S.dr={};await load()});return}
   if(a==='close'||(a==='ovl'&&e.target===b)){S.modal=null;render();return}
   if(a==='ovl')return;
   if(a==='qr'||a==='adj'){S.modal={n,qr:a==='qr'};render();if(a==='adj'){const i=$('#ad');if(i)i.select()}return}
@@ -407,7 +436,7 @@ document.addEventListener('click',e=>{
   render();
   if(!M)return;
   await act();
-  setInterval(()=>{if(!S.busy&&document.visibilityState==='visible'&&!S.pick&&!S.modal)act()},30000);
+  setInterval(()=>{if(!S.busy&&document.visibilityState==='visible'&&!S.pick&&!S.modal&&S.tab!=='cfg')act()},30000);
 })();
 </script>
 </body>
